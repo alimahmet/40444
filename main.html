@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>КТЖ Telemetry — ТЭП70-0285</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#080c14;
+  --surface:#0d1320;
+  --card:#111827;
+  --card2:#141d2e;
+  --border:rgba(255,255,255,0.06);
+  --border2:rgba(255,255,255,0.1);
+  --text:#e2eaf5;
+  --text2:#6b7fa0;
+  --text3:#98aac4;
+  --accent:#3b82f6;
+  --gold:#d4a843;
+  --good:#22c55e;
+  --warn:#f59e0b;
+  --crit:#ef4444;
+  --good-a:rgba(34,197,94,0.1);
+  --warn-a:rgba(245,158,11,0.1);
+  --crit-a:rgba(239,68,68,0.1);
+}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  font-size:13px;
+  line-height:1.5;
+  min-height:100vh;
+}
+
+/* ── HEADER ── */
+.hdr{
+  display:flex;
+  align-items:center;
+  padding:0 28px;
+  height:52px;
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  gap:24px;
+}
+.hdr-logo{
+  font-size:13px;
+  font-weight:600;
+  color:var(--text);
+  letter-spacing:0.04em;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.logo-mark{
+  width:24px;height:24px;
+  background:var(--accent);
+  border-radius:4px;
+  display:flex;align-items:center;justify-content:center;
+}
+.logo-mark svg{width:14px;height:14px}
+.hdr-sep{width:1px;height:20px;background:var(--border2)}
+.hdr-unit{
+  font-size:11px;
+  color:var(--text2);
+  letter-spacing:0.08em;
+  text-transform:uppercase;
+}
+.hdr-unit span{color:var(--text);font-weight:500;letter-spacing:0}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:16px}
+.status-pill{
+  display:flex;align-items:center;gap:6px;
+  padding:4px 10px;
+  background:rgba(34,197,94,0.08);
+  border:1px solid rgba(34,197,94,0.2);
+  border-radius:20px;
+  font-size:11px;
+  color:var(--good);
+  font-weight:500;
+}
+.pulse{
+  width:6px;height:6px;
+  background:var(--good);
+  border-radius:50%;
+  animation:pulseAnim 2s ease-in-out infinite;
+}
+@keyframes pulseAnim{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+.hdr-time{
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;
+  color:var(--text2);
+}
+
+/* ── TRAIN SCENE ── */
+.scene{
+  position:relative;
+  height:220px;
+  background:#060a11;
+  overflow:hidden;
+  border-bottom:1px solid var(--border);
+}
+
+/* Sky layers */
+.sky-base{
+  position:absolute;inset:0;
+  background:linear-gradient(180deg,#060a11 0%,#0a1628 55%,#0d1f38 100%);
+}
+
+/* Horizon glow */
+.horizon-glow{
+  position:absolute;
+  bottom:70px;left:0;right:0;
+  height:40px;
+  background:linear-gradient(180deg,transparent,rgba(59,130,246,0.04) 50%,transparent);
+}
+
+/* Stars */
+.stars-layer{position:absolute;inset:0}
+
+/* Mountain silhouette */
+.mountains-svg{
+  position:absolute;
+  bottom:68px;
+  left:0;width:100%;
+  overflow:visible;
+}
+
+/* Ground */
+.ground{
+  position:absolute;
+  bottom:0;left:0;right:0;
+  height:70px;
+}
+
+/* Rail system */
+.rail-scene{
+  position:absolute;
+  bottom:0;left:0;right:0;
+  height:70px;
+}
+
+/* Locomotive viewport */
+.train-viewport{
+  position:absolute;
+  bottom:36px;
+  left:0;right:0;
+  height:120px;
+  overflow:hidden;
+}
+.train-track{
+  position:absolute;
+  bottom:0;left:-400px;right:-400px;
+  display:flex;align-items:flex-end;
+}
+.train-anim{
+  position:absolute;
+  bottom:0;
+  animation:trainRoll 22s linear infinite;
+  will-change:transform;
+}
+@keyframes trainRoll{
+  0%  {transform:translateX(-500px)}
+  100%{transform:translateX(calc(100vw + 200px))}
+}
+
+/* Smoke particles */
+.smoke-container{
+  position:absolute;
+  bottom:120px;
+  animation:trainRoll 22s linear infinite;
+  pointer-events:none;
+  left:0;
+}
+.smoke-p{
+  position:absolute;
+  border-radius:50%;
+  background:rgba(148,163,184,0.15);
+  animation:smokeRise var(--dur,3s) ease-out infinite;
+  animation-delay:var(--del,0s);
+}
+@keyframes smokeRise{
+  0%{transform:translate(0,0) scale(.4);opacity:.5}
+  100%{transform:translate(calc(var(--dx,10px)),calc(var(--dy,-60px))) scale(2);opacity:0}
+}
+
+/* Rail track */
+.rail-svg{position:absolute;bottom:0;left:0;width:100%}
+
+/* Speed info */
+.speed-hud{
+  position:absolute;
+  top:16px;right:24px;
+  text-align:right;
+}
+.speed-num{
+  font-family:'JetBrains Mono',monospace;
+  font-size:40px;
+  font-weight:400;
+  color:#fff;
+  line-height:1;
+  letter-spacing:-0.02em;
+}
+.speed-unit{
+  font-size:10px;
+  color:var(--text2);
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  margin-top:2px;
+}
+
+/* Route label */
+.route-hud{
+  position:absolute;
+  top:16px;left:24px;
+}
+.route-from{font-size:11px;color:var(--text2);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:2px}
+.route-line{
+  font-size:13px;
+  font-weight:500;
+  color:#fff;
+  display:flex;align-items:center;gap:8px;
+}
+.route-arrow{color:var(--accent);font-size:11px}
+
+/* Telemetry strip */
+.telem-strip{
+  position:absolute;
+  bottom:74px;
+  left:0;right:0;
+  display:flex;
+  padding:0 24px;
+  gap:24px;
+}
+.telem-item{
+  display:flex;flex-direction:column;
+  gap:2px;
+}
+.telem-val{
+  font-family:'JetBrains Mono',monospace;
+  font-size:13px;
+  font-weight:500;
+  color:var(--text);
+}
+.telem-lbl{font-size:10px;color:var(--text2);letter-spacing:0.08em;text-transform:uppercase}
+.telem-sep{width:1px;background:var(--border2);align-self:stretch}
+
+/* ── MAIN LAYOUT ── */
+.main{display:grid;grid-template-columns:300px 1fr;min-height:calc(100vh - 52px - 220px)}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+}
+.sidebar-head{
+  padding:20px 20px 14px;
+  border-bottom:1px solid var(--border);
+}
+.sidebar-title{font-size:11px;font-weight:500;color:var(--text2);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:14px}
+
+/* Health score */
+.health-score{
+  display:flex;align-items:center;gap:16px;
+  margin-bottom:16px;
+}
+.health-ring{flex-shrink:0}
+.health-info{}
+.health-num{
+  font-size:28px;
+  font-weight:300;
+  line-height:1;
+  margin-bottom:2px;
+}
+.health-label{font-size:11px;color:var(--text2)}
+
+/* Node list */
+.node-list{flex:1;overflow-y:auto;padding:12px}
+.node-list::-webkit-scrollbar{width:3px}
+.node-list::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+
+.node-item{
+  padding:10px 12px;
+  border-radius:8px;
+  cursor:pointer;
+  margin-bottom:4px;
+  transition:background .15s;
+  display:flex;align-items:center;gap:10px;
+}
+.node-item:hover{background:var(--card)}
+.node-item.active{background:var(--card);border:1px solid var(--border2)}
+.node-item:not(.active){border:1px solid transparent}
+
+.node-dot{
+  width:8px;height:8px;
+  border-radius:50%;
+  flex-shrink:0;
+}
+.node-dot.good{background:var(--good)}
+.node-dot.warn{background:var(--warn)}
+.node-dot.crit{background:var(--crit);animation:pulseAnim 1.5s ease-in-out infinite}
+
+.node-name{flex:1;font-size:12px;font-weight:500;color:var(--text)}
+.node-pct{
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;
+  font-weight:500;
+}
+.node-pct.good{color:var(--good)}
+.node-pct.warn{color:var(--warn)}
+.node-pct.crit{color:var(--crit)}
+
+.node-bar{
+  height:2px;
+  background:var(--border);
+  border-radius:1px;
+  margin-top:6px;
+  overflow:hidden;
+}
+.node-bar-fill{
+  height:100%;
+  border-radius:1px;
+  transition:width .6s ease;
+}
+.node-bar-fill.good{background:var(--good)}
+.node-bar-fill.warn{background:var(--warn)}
+.node-bar-fill.crit{background:var(--crit)}
+
+/* ── DETAIL PANEL ── */
+.detail{
+  padding:28px;
+  display:flex;flex-direction:column;gap:20px;
+}
+
+/* Breadcrumb */
+.breadcrumb{
+  font-size:11px;
+  color:var(--text2);
+  letter-spacing:0.06em;
+  display:flex;align-items:center;gap:6px;
+}
+.breadcrumb-sep{opacity:.4}
+
+/* Top row */
+.detail-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.detail-name{font-size:22px;font-weight:300;color:var(--text);letter-spacing:-0.01em;margin-bottom:4px}
+.detail-sub{font-size:12px;color:var(--text2)}
+.badge{
+  padding:4px 12px;
+  border-radius:20px;
+  font-size:11px;
+  font-weight:500;
+  letter-spacing:0.04em;
+  white-space:nowrap;
+  flex-shrink:0;
+}
+.badge.good{background:var(--good-a);color:var(--good);border:1px solid rgba(34,197,94,.2)}
+.badge.warn{background:var(--warn-a);color:var(--warn);border:1px solid rgba(245,158,11,.2)}
+.badge.crit{background:var(--crit-a);color:var(--crit);border:1px solid rgba(239,68,68,.2)}
+
+/* Big metric + gauge */
+.metric-row{
+  display:grid;
+  grid-template-columns:auto 1fr;
+  gap:28px;
+  align-items:center;
+  padding:24px;
+  background:var(--card);
+  border-radius:12px;
+  border:1px solid var(--border);
+}
+.gauge-wrap{position:relative;width:110px;height:110px;flex-shrink:0}
+.gauge-svg{display:block}
+.gauge-center{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+}
+.gauge-pct{
+  font-family:'JetBrains Mono',monospace;
+  font-size:24px;
+  font-weight:500;
+  line-height:1;
+}
+.gauge-lbl{font-size:9px;color:var(--text2);letter-spacing:0.1em;text-transform:uppercase;margin-top:2px}
+
+.metric-right{}
+.metric-desc{font-size:13px;color:var(--text3);line-height:1.6;margin-bottom:16px}
+.metric-bars{}
+.mbar-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.mbar-label{font-size:11px;color:var(--text2);width:90px;flex-shrink:0}
+.mbar-track{flex:1;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.mbar-fill{height:100%;border-radius:2px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.mbar-val{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  color:var(--text2);
+  width:32px;
+  text-align:right;
+}
+
+/* Stats grid */
+.stats-grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+}
+.stat-card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:14px 16px;
+}
+.stat-label{font-size:10px;color:var(--text2);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px}
+.stat-val{
+  font-family:'JetBrains Mono',monospace;
+  font-size:18px;
+  font-weight:400;
+  color:var(--text);
+  line-height:1;
+}
+.stat-sub{font-size:10px;color:var(--text2);margin-top:3px}
+
+/* History sparkline area */
+.history-section{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:18px 20px;
+}
+.section-label{font-size:10px;color:var(--text2);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:14px}
+.sparkline-wrap{position:relative;height:60px}
+
+/* Recommendation */
+.rec-block{
+  padding:16px 18px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:12px;
+  display:flex;gap:12px;
+  align-items:flex-start;
+}
+.rec-icon{
+  width:28px;height:28px;
+  border-radius:6px;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+  margin-top:1px;
+}
+.rec-icon.good{background:var(--good-a)}
+.rec-icon.warn{background:var(--warn-a)}
+.rec-icon.crit{background:var(--crit-a)}
+.rec-icon svg{width:14px;height:14px}
+.rec-text{font-size:12px;color:var(--text3);line-height:1.6}
+.rec-title{font-size:12px;font-weight:500;color:var(--text);margin-bottom:3px}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="1" y="5" width="12" height="7" rx="1.5" fill="white" opacity=".9"/>
+        <rect x="3" y="2" width="3" height="4" rx="1" fill="white" opacity=".6"/>
+        <circle cx="4" cy="12.5" r="1.2" fill="white" opacity=".5"/>
+        <circle cx="10" cy="12.5" r="1.2" fill="white" opacity=".5"/>
+      </svg>
+    </div>
+    ҚТЖ Telemetry
+  </div>
+  <div class="hdr-sep"></div>
+  <div class="hdr-unit">Борт <span>ТЭП70-0285</span></div>
+  <div class="hdr-sep"></div>
+  <div class="hdr-unit">Маршрут <span>Нур-Султан → Алматы</span></div>
+  <div class="hdr-right">
+    <div class="status-pill"><div class="pulse"></div>В движении</div>
+    <div class="hdr-time" id="clock">--:--:--</div>
+  </div>
+</div>
+
+<!-- SCENE -->
+<div class="scene">
+  <div class="sky-base"></div>
+  <div class="stars-layer" id="starsLayer"></div>
+  <div class="horizon-glow"></div>
+
+  <!-- Mountains -->
+  <svg class="mountains-svg" style="height:90px" viewBox="0 0 1440 90" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="0,90 120,30 200,55 340,8 460,50 580,18 700,60 840,12 960,45 1100,5 1260,38 1380,20 1440,35 1440,90" fill="#0d1a2e"/>
+    <polygon points="0,90 80,48 180,70 300,28 420,65 540,35 650,72 780,22 900,58 1040,18 1180,50 1320,28 1440,45 1440,90" fill="#0a1422" opacity=".85"/>
+    <polygon points="300,28 285,42 315,42" fill="rgba(220,235,255,0.35)"/>
+    <polygon points="840,12 824,26 856,26" fill="rgba(220,235,255,0.35)"/>
+    <polygon points="1100,5 1084,20 1116,20" fill="rgba(220,235,255,0.4)"/>
+    <polygon points="580,18 567,30 593,30" fill="rgba(220,235,255,0.25)"/>
+  </svg>
+
+  <!-- Ground -->
+  <div class="ground" style="background:linear-gradient(180deg,#0d1a2e 0%,#090f1a 100%)"></div>
+
+  <!-- Rails SVG -->
+  <svg class="rail-svg" style="height:70px;bottom:0" viewBox="0 0 1440 70" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <!-- Perspective rails -->
+    <line x1="0" y1="30" x2="1440" y2="30" stroke="#1e3a5a" stroke-width="2.5"/>
+    <line x1="0" y1="38" x2="1440" y2="38" stroke="#1e3a5a" stroke-width="2.5"/>
+    <!-- Ties -->
+    <g fill="#142030" opacity=".8">
+      <rect x="0" y="27" width="30" height="14" rx="2"/>
+      <rect x="48" y="27" width="30" height="14" rx="2"/>
+      <rect x="96" y="27" width="30" height="14" rx="2"/>
+      <rect x="144" y="27" width="30" height="14" rx="2"/>
+      <rect x="192" y="27" width="30" height="14" rx="2"/>
+      <rect x="240" y="27" width="30" height="14" rx="2"/>
+      <rect x="288" y="27" width="30" height="14" rx="2"/>
+      <rect x="336" y="27" width="30" height="14" rx="2"/>
+      <rect x="384" y="27" width="30" height="14" rx="2"/>
+      <rect x="432" y="27" width="30" height="14" rx="2"/>
+      <rect x="480" y="27" width="30" height="14" rx="2"/>
+      <rect x="528" y="27" width="30" height="14" rx="2"/>
+      <rect x="576" y="27" width="30" height="14" rx="2"/>
+      <rect x="624" y="27" width="30" height="14" rx="2"/>
+      <rect x="672" y="27" width="30" height="14" rx="2"/>
+      <rect x="720" y="27" width="30" height="14" rx="2"/>
+      <rect x="768" y="27" width="30" height="14" rx="2"/>
+      <rect x="816" y="27" width="30" height="14" rx="2"/>
+      <rect x="864" y="27" width="30" height="14" rx="2"/>
+      <rect x="912" y="27" width="30" height="14" rx="2"/>
+      <rect x="960" y="27" width="30" height="14" rx="2"/>
+      <rect x="1008" y="27" width="30" height="14" rx="2"/>
+      <rect x="1056" y="27" width="30" height="14" rx="2"/>
+      <rect x="1104" y="27" width="30" height="14" rx="2"/>
+      <rect x="1152" y="27" width="30" height="14" rx="2"/>
+      <rect x="1200" y="27" width="30" height="14" rx="2"/>
+      <rect x="1248" y="27" width="30" height="14" rx="2"/>
+      <rect x="1296" y="27" width="30" height="14" rx="2"/>
+      <rect x="1344" y="27" width="30" height="14" rx="2"/>
+      <rect x="1392" y="27" width="30" height="14" rx="2"/>
+    </g>
+    <!-- Rail highlights -->
+    <line x1="0" y1="30" x2="1440" y2="30" stroke="rgba(59,130,246,0.15)" stroke-width="1"/>
+    <line x1="0" y1="38" x2="1440" y2="38" stroke="rgba(59,130,246,0.15)" stroke-width="1"/>
+  </svg>
+
+  <!-- Locomotive -->
+  <div class="train-viewport">
+    <div class="train-anim">
+      <svg width="380" height="110" viewBox="0 0 380 110" xmlns="http://www.w3.org/2000/svg">
+        <!-- Shadow -->
+        <ellipse cx="190" cy="108" rx="170" ry="5" fill="rgba(0,0,0,0.5)"/>
+
+        <!-- Main body - sleek modern shape -->
+        <path d="M20,32 L340,32 L360,45 L368,65 L368,80 L20,80 Z" fill="#0f1e36"/>
+        <path d="M20,32 L340,32 L360,45 L368,65 L368,80 L20,80 Z" fill="none" stroke="rgba(59,130,246,0.3)" stroke-width="1"/>
+
+        <!-- KTZ blue accent stripe -->
+        <path d="M20,52 L340,52 L358,58 L358,62 L340,62 L20,62 Z" fill="#1e3a6b" opacity=".8"/>
+        <!-- Gold accent line -->
+        <line x1="20" y1="52" x2="342" y2="52" stroke="#d4a843" stroke-width="1.5" opacity=".7"/>
+        <line x1="20" y1="62" x2="342" y2="62" stroke="#d4a843" stroke-width=".8" opacity=".4"/>
+
+        <!-- Cab section - sleek angled front -->
+        <path d="M340,32 L365,44 L372,70 L372,80 L340,80 Z" fill="#0c1829"/>
+        <path d="M340,32 L365,44 L372,70 L372,80 L340,80 Z" fill="none" stroke="rgba(59,130,246,0.25)" stroke-width=".8"/>
+        <!-- Windshield -->
+        <path d="M343,37 L364,47 L364,68 L343,68 Z" fill="rgba(96,165,250,0.12)" stroke="rgba(96,165,250,0.2)" stroke-width=".6"/>
+        <!-- Windshield reflection -->
+        <path d="M346,40 L356,45 L356,50 Z" fill="rgba(255,255,255,0.04)"/>
+
+        <!-- Headlight cluster -->
+        <rect x="363" y="52" width="8" height="8" rx="2" fill="#e0f2fe" opacity=".9"/>
+        <rect x="363" y="62" width="8" height="5" rx="1.5" fill="#fbbf24" opacity=".6"/>
+        <!-- Headlight beam -->
+        <line x1="371" y1="54" x2="390" y2="50" stroke="rgba(224,242,254,0.15)" stroke-width="2"/>
+        <line x1="371" y1="57" x2="392" y2="57" stroke="rgba(224,242,254,0.12)" stroke-width="1.5"/>
+        <line x1="371" y1="60" x2="390" y2="64" stroke="rgba(224,242,254,0.1)" stroke-width="1"/>
+
+        <!-- Engine exhaust stack -->
+        <rect x="55" y="16" width="14" height="18" rx="3" fill="#0a1525" stroke="rgba(59,130,246,0.2)" stroke-width=".8"/>
+        <rect x="51" y="12" width="22" height="6" rx="2" fill="#0d1d30" stroke="rgba(59,130,246,0.15)" stroke-width=".6"/>
+
+        <!-- Side panel details -->
+        <line x1="100" y1="35" x2="100" y2="50" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+        <line x1="160" y1="35" x2="160" y2="50" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+        <line x1="220" y1="35" x2="220" y2="50" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+        <line x1="280" y1="35" x2="280" y2="50" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+
+        <!-- КТЖ text -->
+        <text x="170" y="48" text-anchor="middle" font-family="Inter" font-size="8" font-weight="600" fill="rgba(212,168,67,0.7)" letter-spacing="0.2em">ТЭП70 · КТЖ</text>
+
+        <!-- Bogie 1 (rear) -->
+        <rect x="24" y="78" width="88" height="12" rx="3" fill="#080e1a" stroke="rgba(59,130,246,0.15)" stroke-width=".8"/>
+        <circle cx="44" cy="93" r="10" fill="#0a1220" stroke="#1e3a5a" stroke-width="1.5"/>
+        <circle cx="44" cy="93" r="6" fill="#060c14" stroke="#162840" stroke-width="1"/>
+        <circle cx="44" cy="93" r="2.5" fill="#1a3050"/>
+        <circle cx="92" cy="93" r="10" fill="#0a1220" stroke="#1e3a5a" stroke-width="1.5"/>
+        <circle cx="92" cy="93" r="6" fill="#060c14" stroke="#162840" stroke-width="1"/>
+        <circle cx="92" cy="93" r="2.5" fill="#1a3050"/>
+
+        <!-- Bogie 2 (mid) -->
+        <rect x="134" y="78" width="88" height="12" rx="3" fill="#080e1a" stroke="rgba(59,130,246,0.15)" stroke-width=".8"/>
+        <circle cx="154" cy="93" r="10" fill="#0a1220" stroke="#1e3a5a" stroke-width="1.5"/>
+        <circle cx="154" cy="93" r="6" fill="#060c14" stroke="#162840" stroke-width="1"/>
+        <circle cx="154" cy="93" r="2.5" fill="#1a3050"/>
+        <circle cx="202" cy="93" r="10" fill="#0a1220" stroke="#1e3a5a" stroke-width="1.5"/>
+        <circle cx="202" cy="93" r="6" fill="#060c14" stroke="#162840" stroke-width="1"/>
+        <circle cx="202" cy="93" r="2.5" fill="#1a3050"/>
+
+        <!-- Bogie 3 (front) -->
+        <rect x="244" y="78" width="110" height="12" rx="3" fill="#080e1a" stroke="rgba(59,130,246,0.15)" stroke-width=".8"/>
+        <circle cx="264" cy="93" r="10" fill="#0a1220" stroke="#1e3a5a" stroke-width="1.5"/>
+        <circle cx="264" cy="93" r="6" fill="#060c14" stroke="#162840" stroke-width="1"/>
+        <circle cx="264" cy="93" r="2.5" fill="#1a3050"/>
+        <circle cx="320" cy="93" r="10" fill="#0a1220" stroke="#1e3a5a" stroke-width="1.5"/>
+        <circle cx="320" cy="93" r="6" fill="#060c14" stroke="#162840" stroke-width="1"/>
+        <circle cx="320" cy="93" r="2.5" fill="#1a3050"/>
+
+        <!-- Undercarriage connectors -->
+        <line x1="112" y1="84" x2="134" y2="84" stroke="rgba(59,130,246,0.12)" stroke-width="2"/>
+        <line x1="222" y1="84" x2="244" y2="84" stroke="rgba(59,130,246,0.12)" stroke-width="2"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Smoke -->
+  <div class="smoke-container">
+    <div class="smoke-p" style="width:16px;height:16px;left:58px;top:-5px;--dur:2.4s;--del:0s;--dx:8px;--dy:-50px"></div>
+    <div class="smoke-p" style="width:22px;height:22px;left:50px;top:-8px;--dur:3.1s;--del:.7s;--dx:14px;--dy:-70px"></div>
+    <div class="smoke-p" style="width:18px;height:18px;left:66px;top:-3px;--dur:2.7s;--del:1.4s;--dx:4px;--dy:-60px"></div>
+    <div class="smoke-p" style="width:14px;height:14px;left:54px;top:-2px;--dur:2.2s;--del:.35s;--dx:18px;--dy:-45px"></div>
+  </div>
+
+  <!-- Speed HUD -->
+  <div class="speed-hud">
+    <div class="speed-num" id="speedNum">87</div>
+    <div class="speed-unit">км / ч</div>
+  </div>
+
+  <!-- Route HUD -->
+  <div class="route-hud">
+    <div class="route-from">Маршрут</div>
+    <div class="route-line">Нур-Султан <span class="route-arrow">→</span> Алматы</div>
+  </div>
+
+  <!-- Telemetry strip -->
+  <div class="telem-strip">
+    <div class="telem-item">
+      <div class="telem-val" id="tTmp">82°C</div>
+      <div class="telem-lbl">Т двигателя</div>
+    </div>
+    <div class="telem-sep"></div>
+    <div class="telem-item">
+      <div class="telem-val">4.8 бар</div>
+      <div class="telem-lbl">Давление масла</div>
+    </div>
+    <div class="telem-sep"></div>
+    <div class="telem-item">
+      <div class="telem-val">287 км</div>
+      <div class="telem-lbl">Пройдено</div>
+    </div>
+    <div class="telem-sep"></div>
+    <div class="telem-item">
+      <div class="telem-val" id="tFuel">68%</div>
+      <div class="telem-lbl">Топливо</div>
+    </div>
+    <div class="telem-sep"></div>
+    <div class="telem-item">
+      <div class="telem-val">110 В</div>
+      <div class="telem-lbl">Бортсеть</div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-head">
+      <div class="sidebar-title">Общее состояние</div>
+      <div class="health-score">
+        <div class="health-ring">
+          <svg width="64" height="64" viewBox="0 0 64 64">
+            <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="5"/>
+            <circle cx="32" cy="32" r="26" fill="none" stroke="#f59e0b" stroke-width="5"
+              stroke-dasharray="163" stroke-dashoffset="49"
+              stroke-linecap="round" transform="rotate(-90 32 32)"/>
+            <text x="32" y="36" text-anchor="middle" font-family="JetBrains Mono" font-size="13" font-weight="500" fill="#e2eaf5">70</text>
+          </svg>
+        </div>
+        <div class="health-info">
+          <div class="health-num" style="color:#f59e0b">70 / 100</div>
+          <div class="health-label">Индекс здоровья</div>
+          <div style="margin-top:4px;font-size:11px;color:#f59e0b">Требует внимания</div>
+        </div>
+      </div>
+    </div>
+    <div class="node-list" id="nodeList"></div>
+  </div>
+
+  <!-- DETAIL -->
+  <div class="detail" id="detailPanel">
+    <!-- filled by JS -->
+  </div>
+</div>
+
+<script>
+const nodes = [
+  {id:'engine', name:'Дизельный двигатель', sub:'Главный силовой агрегат', status:'crit', wear:78,
+   desc:'Ресурс до капремонта исчерпан на 78%. Повышенная вибрация в 3-м цилиндре. Температура выхлопа +9°C выше нормы.',
+   bars:[{l:'Вибрация',v:82},{l:'Температура',v:74},{l:'Давление масла',v:68},{l:'Компрессия',v:78}],
+   stats:[{l:'Пробег',v:'342 000',u:'км'},{l:'Ресурс',v:'440 000',u:'км'},{l:'До ТО',v:'98 000',u:'км'},{l:'Дата ТО',v:'18 авг',u:'2025'}],
+   rec:'Требуется плановый осмотр при прибытии в Алматы. Повышенный расход масла 1.2 л/ч. Рекомендована замена уплотнений 3-го цилиндра.',
+   hist:[55,60,62,65,67,70,72,74,76,78,78,78]},
+  {id:'aux', name:'Вспомогательный дизель', sub:'Генерация вспомогательного питания', status:'crit', wear:81,
+   desc:'Критический износ — 81% ресурса исчерпано. Температура выхлопных газов превышает норму на +12°C. Необходим внеплановый осмотр.',
+   bars:[{l:'Температура',v:88},{l:'Вибрация',v:75},{l:'Давление',v:70},{l:'Расход топлива',v:85}],
+   stats:[{l:'Пробег',v:'342 000',u:'км'},{l:'Ресурс',v:'380 000',u:'км'},{l:'До ТО',u:'км',v:'СРОЧНО'},{l:'Последнее ТО',v:'11 мес',u:'назад'}],
+   rec:'ТРЕБУЕТСЯ НЕМЕДЛЕННЫЙ ОСМОТР. Внеплановое ТО при прибытии. Превышение температурного режима несёт риск отказа агрегата.',
+   hist:[50,55,60,65,70,74,77,79,80,81,81,81]},
+  {id:'wheels', name:'Колёсные пары', sub:'Ходовая часть, реборды', status:'warn', wear:62,
+   desc:'Износ реборды 62% от допустимого. Прокат бандажа 4.8 мм из 7 мм максимально допустимых. Плановая обточка через 12 000 км.',
+   bars:[{l:'Прокат',v:69},{l:'Реборда',v:62},{l:'Конусность',v:45},{l:'Поперечный износ',v:55}],
+   stats:[{l:'Пробег',v:'342 000',u:'км'},{l:'До обточки',v:'12 000',u:'км'},{l:'Прокат',v:'4.8',u:'мм / 7мм'},{l:'Реборда',v:'24.5',u:'мм'}],
+   rec:'Плановая обточка через 12 000 км. Усиленный контроль в кривых R<300 м. Проверка при следующем ТО-2.',
+   hist:[30,35,38,42,46,50,54,57,60,62,62,62]},
+  {id:'turbo', name:'Турбокомпрессор', sub:'Наддув воздуха в двигатель', status:'warn', wear:54,
+   desc:'Давление наддува на 8% ниже номинала 1.65 атм. Износ лопаток ротора в допустимых пределах. Зазор подшипников у верхней границы.',
+   bars:[{l:'Давление наддува',v:54},{l:'Лопатки ротора',v:48},{l:'Подшипники',v:62},{l:'Фильтр воздуха',v:70}],
+   stats:[{l:'Пробег',v:'342 000',u:'км'},{l:'Ресурс',v:'600 000',u:'км'},{l:'До ТО',v:'258 000',u:'км'},{l:'Наддув',v:'1.52',u:'атм / 1.65'}],
+   rec:'Проверка фильтрующих элементов и чистка межохладителя при следующем ТО. Мониторинг давления наддува в реальном времени.',
+   hist:[20,24,28,32,36,40,44,48,52,54,54,54]},
+  {id:'compressor', name:'Главный компрессор', sub:'Пневматика тормозов и управления', status:'warn', wear:66,
+   desc:'Производительность компрессора снижена до 88% от номинала. Давление в ГР восстанавливается за 4.8 мин вместо 4.0 мин.',
+   bars:[{l:'Производительность',v:66},{l:'Износ поршней',v:58},{l:'Клапаны',v:72},{l:'Подшипники',v:55}],
+   stats:[{l:'Пробег',v:'342 000',u:'км'},{l:'Ресурс',v:'500 000',u:'км'},{l:'До ТО',v:'8 000',u:'км'},{l:'Давление ГР',v:'8.2',u:'атм'}],
+   rec:'Осмотр клапанов при следующем ТО-2. Замена колец поршневой группы через 8 000 км согласно регламенту.',
+   hist:[28,33,38,43,48,52,57,60,63,66,66,66]},
+  {id:'sand', name:'Песочная система', sub:'Противобуксовочная система', status:'warn', wear:55,
+   desc:'Запас песка в бункере 55%. Форсунки 2-й оси частично засорены — подача снижена на 15%. Уровень песка ниже оперативного запаса.',
+   bars:[{l:'Запас песка',v:55},{l:'Форсунки',v:60},{l:'Клапаны подачи',v:80},{l:'Датчики влажности',v:90}],
+   stats:[{l:'Запас',v:'55%',u:'от 100%'},{l:'Расход',v:'2.1',u:'кг/ч'},{l:'До пополнения',v:'Алматы',u:''},{l:'Форсунки',v:'2/4',u:'засорены'}],
+   rec:'Пополнение песка в Алматы. Прочистка форсунок 2-й оси при ближайшей остановке. Проверка влажности песка.',
+   hist:[100,95,88,80,72,68,65,61,58,55,55,55]},
+  {id:'generator', name:'Тяговый генератор', sub:'Электрическая тяга ТГ-702', status:'good', wear:22,
+   desc:'Все параметры в норме. Изоляция обмоток — класс В. Щёточный аппарат исправен. Температура обмоток 78°C при норме 90°C.',
+   bars:[{l:'Изоляция обмоток',v:22},{l:'Щёточный аппарат',v:18},{l:'Коллектор',v:25},{l:'Подшипники',v:20}],
+   stats:[{l:'Пробег',v:'342 000',u:'км'},{l:'Ресурс',v:'800 000',u:'км'},{l:'До ТО',v:'45 000',u:'км'},{l:'Мощность',v:'2200',u:'кВт'}],
+   rec:'Состояние отличное. Следующее ТО согласно регламенту через 45 000 км. Замена щёток коллектора при ТО-3.',
+   hist:[10,11,13,14,15,17,18,19,21,22,22,22]},
+  {id:'brakes', name:'Тормозная система', sub:'Пневматический тормоз 483', status:'good', wear:18,
+   desc:'Все параметры в норме. Колодки в допустимых пределах. Давление в тормозном контуре 5.8 атм. Утечка в норме.',
+   bars:[{l:'Колодки',v:18},{l:'Тормозные цилиндры',v:15},{l:'Авторегулятор',v:20},{l:'Кран машиниста',v:12}],
+   stats:[{l:'Пробег',v:'342 000',u:'км'},{l:'Ресурс колодок',v:'60 000',u:'км'},{l:'Давление ТМ',v:'5.8',u:'атм'},{l:'Утечка',v:'< 0.1',u:'атм/мин'}],
+   rec:'Состояние тормозной системы отличное. Следующая замена колодок через 58 000 км согласно регламенту ТО-3.',
+   hist:[5,7,8,10,11,12,14,15,16,18,18,18]},
+  {id:'fuel', name:'Топливная система', sub:'Форсунки и ТНВД', status:'good', wear:35,
+   desc:'Форсунки в норме. Распыл равномерный. Угол опережения впрыска в пределах допуска ±0.5°. ТНВД без замечаний.',
+   bars:[{l:'Форсунки',v:35},{l:'ТНВД',v:30},{l:'Фильтры топлива',v:48},{l:'Трубопроводы',v:20}],
+   stats:[{l:'Расход',v:'180',u:'л/ч'},{l:'Давление ТНВД',v:'320',u:'атм'},{l:'До замены фильтра',v:'5 000',u:'км'},{l:'Остаток топлива',v:'68%',u:'от баки'}],
+   rec:'Плановая замена топливных фильтров через 5 000 км. Осмотр форсунок при ТО-3 согласно регламенту.',
+   hist:[10,13,16,20,23,26,28,30,32,35,35,35]},
+];
+
+let selectedId = 'engine';
+
+function getColor(s){return s==='good'?'#22c55e':s==='warn'?'#f59e0b':'#ef4444'}
+
+function buildSidebar(){
+  const list = document.getElementById('nodeList');
+  list.innerHTML='';
+  nodes.forEach(n=>{
+    const el=document.createElement('div');
+    el.className=`node-item${n.id===selectedId?' active':''}`;
+    el.innerHTML=`
+      <div class="node-dot ${n.status}"></div>
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span class="node-name">${n.name}</span>
+          <span class="node-pct ${n.status}">${n.wear}%</span>
+        </div>
+        <div class="node-bar"><div class="node-bar-fill ${n.status}" style="width:${n.wear}%"></div></div>
+      </div>
+    `;
+    el.onclick=()=>{selectedId=n.id;buildSidebar();buildDetail()};
+    list.appendChild(el);
+  });
+}
+
+function buildDetail(){
+  const n=nodes.find(x=>x.id===selectedId);
+  const col=getColor(n.status);
+  const badgeLabel=n.status==='good'?'В норме':n.status==='warn'?'Внимание':'Критично';
+  const circ=2*Math.PI*44;
+  const offset=circ-(n.wear/100)*circ;
+
+  const recIconPath=n.status==='good'
+    ?'<path d="M5 8l3 3 5-5" stroke="#22c55e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
+    :n.status==='warn'
+    ?'<path d="M7 5v4M7 11v1" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" fill="none"/><circle cx="7" cy="7" r="5" stroke="#f59e0b" stroke-width="1" fill="none"/>'
+    :'<path d="M7 5v3M7 10v1" stroke="#ef4444" stroke-width="1.5" stroke-linecap="round" fill="none"/>';
+
+  const sparkPoints=n.hist.map((v,i)=>{
+    const x=i*(100/11);
+    const y=55-v*0.5;
+    return `${x},${y}`;
+  }).join(' ');
+
+  const statHtml=n.stats.map(s=>`
+    <div class="stat-card">
+      <div class="stat-label">${s.l}</div>
+      <div class="stat-val">${s.v}</div>
+      <div class="stat-sub">${s.u}</div>
+    </div>
+  `).join('');
+
+  const barHtml=n.bars.map(b=>`
+    <div class="mbar-row">
+      <div class="mbar-label">${b.l}</div>
+      <div class="mbar-track"><div class="mbar-fill" style="width:${b.v}%;background:${col}"></div></div>
+      <div class="mbar-val">${b.v}%</div>
+    </div>
+  `).join('');
+
+  document.getElementById('detailPanel').innerHTML=`
+    <div class="breadcrumb">
+      <span>Система</span>
+      <span class="breadcrumb-sep">/</span>
+      <span style="color:var(--text3)">${n.sub}</span>
+    </div>
+
+    <div class="detail-top">
+      <div>
+        <div class="detail-name">${n.name}</div>
+        <div class="detail-sub">${n.sub}</div>
+      </div>
+      <div class="badge ${n.status}">${badgeLabel}</div>
+    </div>
+
+    <div class="metric-row">
+      <div class="gauge-wrap">
+        <svg class="gauge-svg" width="110" height="110" viewBox="0 0 110 110">
+          <circle cx="55" cy="55" r="44" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="7"/>
+          <circle cx="55" cy="55" r="44" fill="none" stroke="${col}" stroke-width="7"
+            stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${offset.toFixed(1)}"
+            stroke-linecap="round" transform="rotate(-90 55 55)"
+            style="transition:stroke-dashoffset .8s cubic-bezier(.4,0,.2,1),stroke .3s"/>
+        </svg>
+        <div class="gauge-center">
+          <div class="gauge-pct" style="color:${col}">${n.wear}%</div>
+          <div class="gauge-lbl">износ</div>
+        </div>
+      </div>
+      <div class="metric-right">
+        <div class="metric-desc">${n.desc}</div>
+        <div class="metric-bars">${barHtml}</div>
+      </div>
+    </div>
+
+    <div class="stats-grid">${statHtml}</div>
+
+    <div class="history-section">
+      <div class="section-label">История износа — последние 12 циклов ТО</div>
+      <div class="sparkline-wrap">
+        <svg width="100%" height="60" viewBox="0 0 100 60" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${col}" stop-opacity=".2"/>
+              <stop offset="100%" stop-color="${col}" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <polygon points="0,60 ${sparkPoints} 100,60" fill="url(#sg)"/>
+          <polyline points="${sparkPoints}" fill="none" stroke="${col}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+          ${n.hist.map((v,i)=>i===n.hist.length-1?`<circle cx="${i*(100/11)}" cy="${55-v*0.5}" r="2" fill="${col}"/>`:'').join('')}
+        </svg>
+      </div>
+    </div>
+
+    <div class="rec-block">
+      <div class="rec-icon ${n.status}">
+        <svg viewBox="0 0 14 14" fill="none">${recIconPath}</svg>
+      </div>
+      <div>
+        <div class="rec-title">Рекомендация</div>
+        <div class="rec-text">${n.rec}</div>
+      </div>
+    </div>
+  `;
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  buildSidebar();
+  buildDetail();
+
+  // Stars
+  const layer=document.getElementById('starsLayer');
+  for(let i=0;i<70;i++){
+    const d=document.createElement('div');
+    const size=Math.random()<.8?1:1.5;
+    d.style.cssText=`position:absolute;width:${size}px;height:${size}px;background:rgba(255,255,255,${Math.random()*.6+.1});border-radius:50%;left:${Math.random()*100}%;top:${Math.random()*70}%`;
+    layer.appendChild(d);
+  }
+
+  // Speed jitter
+  setInterval(()=>{
+    const v=85+Math.round(Math.random()*6-3);
+    document.getElementById('speedNum').textContent=v;
+  },1800);
+
+  // Clock
+  function tick(){
+    const n=new Date();
+    const pad=x=>String(x).padStart(2,'0');
+    document.getElementById('clock').textContent=`${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+  }
+  tick();
+  setInterval(tick,1000);
+
+  // Minor telemetry flicker
+  setInterval(()=>{
+    const base=82+Math.round(Math.random()*4-2);
+    document.getElementById('tTmp').textContent=base+'°C';
+  },3000);
+});
+</script>
+</body>
+</html>
